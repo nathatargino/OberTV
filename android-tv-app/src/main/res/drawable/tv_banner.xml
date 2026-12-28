@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="90dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <path
+        android:fillColor="#0D1117"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <path
+        android:fillColor="#151C24"
+        android:pathData="M18,18h284v144h-284z" />
+
+    <path
+        android:fillColor="#46638A"
+        android:pathData="M18,18h6v144h-6z" />
+
+    <!-- Ícone geométrico de controle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M62,72h68c9,0 16,7 16,16v12c0,9 -7,16 -16,16h-68c-9,0 -16,-7 -16,-16v-12c0,-9 7,-16 16,-16z"
+        android:strokeWidth="5"
+        android:strokeColor="#EDF2F7" />
+
+    <path
+        android:fillColor="#EDF2F7"
+        android:pathData="M68,90h18v6h-18zM74,84h6v18h-6z" />
+
+    <path
+        android:fillColor="#5A7CA8"
+        android:pathData="M116,88a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0zM126,97a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0z" />
+
+    <!-- Marca horizontal minimalista -->
+    <path
+        android:fillColor="#EDF2F7"
+        android:pathData="M170,82h92v8h-92z" />
+    <path
+        android:fillColor="#46638A"
+        android:pathData="M170,98h62v6h-62z" />
+</vector>

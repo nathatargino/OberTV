@@ -10,27 +10,27 @@ Compatível byte a byte com o aplicativo **Oberon** rodando no Xbox ([SamsidPart
 
 Baixe a versão mais recente pronta para instalação na Android TV / Google TV diretamente pela aba **Releases**:
 
-- **Download direto (v0.1.0):** [OberTV-v0.1.0.apk](https://github.com/nathatargino/OberTV/releases/latest/download/OberTV-v0.1.0.apk)
+- **Download direto (v0.2.0):** [OberTV-v0.2.0.apk](https://github.com/nathatargino/OberTV/releases/latest/download/OberTV-v0.2.0.apk)
 - **Página de Releases:** [github.com/nathatargino/OberTV/releases](https://github.com/nathatargino/OberTV/releases/latest)
 
 | Atributo | Valor |
 | --- | --- |
-| Versão | `v0.1.0` |
+| Versão | `v0.2.0` |
 | Pacote | `com.obertv.app` |
 | Android mínimo / alvo | Android 8.0 (API 26) / Android 15 (API 35) |
-| Tamanho | ~9,38 MB |
-| SHA-256 | `A94730A45600DBB574F0FB00706C3F258EA538937356AC15436897BEB14BF43C` |
+| Tamanho | ~9,37 MB |
+| SHA-256 | `A99710D6981597E5C415D79CE20EE2A69D3AE85E01147F5998F25322BB6DBCA2` |
 
 ### Como instalar na Android TV
 
 **Opção 1 — Via ADB na rede local (recomendado):**
 ```bash
 adb connect <IP_DA_TV>:5555
-adb install -r OberTV-v0.1.0.apk
+adb install -r OberTV-v0.2.0.apk
 ```
 
 **Opção 2 — Via Pen Drive / Sideload:**
-1. Copie `OberTV-v0.1.0.apk` para um pen drive ou transfira via app de arquivos na TV.
+1. Copie `OberTV-v0.2.0.apk` para um pen drive ou transfira via app de arquivos na TV.
 2. Habilite **Instalar apps desconhecidos** nas configurações da Android TV.
 3. Abra o APK pelo gerenciador de arquivos e conclua a instalação. O ícone **OberTV** aparecerá nativamente no launcher da Android TV.
 

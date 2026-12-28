@@ -1,10 +1,7 @@
 package com.obertv.uitv.screen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,26 +16,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obertv.core.processing.InputCalibrationConfig
@@ -50,10 +49,15 @@ import com.obertv.uitv.components.GamepadVectorIcon
 import com.obertv.uitv.components.HdmiVectorIcon
 import com.obertv.uitv.components.NetworkVectorIcon
 import com.obertv.uitv.components.ShieldVectorIcon
-import com.obertv.uitv.components.TvActionButton
-import com.obertv.uitv.components.TvSectionCard
+import com.obertv.uitv.components.SlidersVectorIcon
+import com.obertv.uitv.components.TvChoiceChip
+import com.obertv.uitv.components.TvNavTab
+import com.obertv.uitv.components.TvPillButton
+import com.obertv.uitv.components.UsbVectorIcon
 import com.obertv.uitv.theme.OberTvColors
+import com.obertv.uitv.theme.OberTvType
 import java.util.Locale
+import kotlin.math.abs
 
 data class OberTvActions(
     val onStartHdmiBackgroundMode: () -> Unit,
@@ -65,169 +69,187 @@ data class OberTvActions(
     val onCalibrationChanged: (InputCalibrationConfig) -> Unit,
 )
 
+private enum class TvTab {
+    DASHBOARD,
+    SETTINGS,
+}
+
 /**
- * Tela principal D-Pad first para Android TV / Google TV.
- * Layout 16:9 em 2 colunas, alto contraste, zero emojis, foco inicial previsível no botão Modo HDMI.
+ * Interface principal 16:9 para Android TV / Google TV (sem scroll no painel principal).
+ * Layout inspirado em consoles modernos: hierarquia tipográfica clara, camadas tonais sóbrias,
+ * foco animado para D-Pad e acento slate-blue controlado (#46638A).
  */
 @Composable
 fun OberTvDashboardScreen(
     state: BridgeUiState,
     actions: OberTvActions,
 ) {
+    var activeTab by remember { mutableStateOf(TvTab.DASHBOARD) }
     val primaryFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
         runCatching { primaryFocusRequester.requestFocus() }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OberTvColors.Background)
-            .padding(horizontal = 36.dp, vertical = 26.dp),
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(OberTvColors.CanvasAmbient, OberTvColors.Canvas),
+                )
+            )
+            .padding(horizontal = 44.dp, vertical = 26.dp),
     ) {
-        DashboardHeader(state = state)
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopNavigationBar(
+                state = state,
+                activeTab = activeTab,
+                onSelectTab = { activeTab = it },
+            )
 
-        Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            // Coluna Esquerda: Modo HDMI, Rede/Pareamento, Sistema/Bateria
-            Column(
-                modifier = Modifier
-                    .weight(1.05f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                HdmiControlCard(
+            when (activeTab) {
+                TvTab.DASHBOARD -> DashboardStage(
                     state = state,
+                    actions = actions,
                     primaryFocusRequester = primaryFocusRequester,
-                    onStartHdmi = actions.onStartHdmiBackgroundMode,
-                    onStop = actions.onStopBridge,
+                    onOpenSettings = { activeTab = TvTab.SETTINGS },
                 )
 
-                PairingAndNetworkCard(
+                TvTab.SETTINGS -> SettingsStage(
                     state = state,
-                    onXboxHostChanged = actions.onXboxHostChanged,
-                    onDiscoverLan = actions.onDiscoverLan,
+                    actions = actions,
                 )
-
-                SystemReadinessCard(
-                    state = state,
-                    onRequestBatteryExemption = actions.onRequestBatteryOptimizationExemption,
-                    onScanUsb = actions.onScanUsbControllers,
-                    onCalibrationChanged = actions.onCalibrationChanged,
-                )
-            }
-
-            // Coluna Direita: Controles P1-P4 + Telemetria em tempo real
-            Column(
-                modifier = Modifier
-                    .weight(0.95f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ControllerSlotsCard(slots = state.slots)
-                MetricsCard(state = state)
             }
         }
     }
 }
 
 @Composable
-private fun DashboardHeader(state: BridgeUiState) {
-    val (statusLabel, statusColor) = when (state.connectionStatus) {
-        BridgeConnectionStatus.CONNECTED -> "Xbox conectado" to OberTvColors.StatusConnected
-        BridgeConnectionStatus.WAITING_FOR_XBOX -> "Aguardando Xbox" to OberTvColors.AccentFocused
-        BridgeConnectionStatus.RECOVERING_NETWORK -> "Recuperando rede" to OberTvColors.StatusWarning
-        BridgeConnectionStatus.ERROR -> "Erro de conexão" to OberTvColors.StatusError
-        BridgeConnectionStatus.STOPPED -> "Ponte parada" to OberTvColors.StatusIdle
+private fun TopNavigationBar(
+    state: BridgeUiState,
+    activeTab: TvTab,
+    onSelectTab: (TvTab) -> Unit,
+) {
+    val (statusLabel, statusDot, statusTint) = when (state.connectionStatus) {
+        BridgeConnectionStatus.CONNECTED -> Triple(
+            "Xbox conectado",
+            OberTvColors.StatusConnected,
+            OberTvColors.StatusConnectedTint,
+        )
+
+        BridgeConnectionStatus.WAITING_FOR_XBOX -> Triple(
+            "Aguardando Xbox",
+            OberTvColors.AccentSoft,
+            OberTvColors.AccentTint,
+        )
+
+        BridgeConnectionStatus.RECOVERING_NETWORK -> Triple(
+            "Recuperando rede",
+            OberTvColors.StatusWarning,
+            OberTvColors.StatusWarningTint,
+        )
+
+        BridgeConnectionStatus.ERROR -> Triple(
+            "Erro de rede",
+            OberTvColors.StatusDanger,
+            OberTvColors.StatusDangerSurface,
+        )
+
+        BridgeConnectionStatus.STOPPED -> Triple(
+            "Inativo",
+            OberTvColors.StatusIdle,
+            OberTvColors.Surface,
+        )
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(OberTvColors.Accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                GamepadVectorIcon(tint = OberTvColors.TextPrimary, size = 24.dp)
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column {
+        // Marca + Navegação principal
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(OberTvColors.Accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    GamepadVectorIcon(tint = OberTvColors.TextPrimary, size = 20.dp)
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "OberTV",
-                    color = OberTvColors.TextPrimary,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = OberTvType.BrandTitle,
                 )
-                Text(
-                    text = "Ponte de controles para Xbox Series S|X",
-                    color = OberTvColors.TextSecondary,
-                    fontSize = 14.sp,
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TvNavTab(
+                    label = "Painel",
+                    selected = activeTab == TvTab.DASHBOARD,
+                    leadingIcon = { tint -> HdmiVectorIcon(tint = tint, size = 16.dp) },
+                    onClick = { onSelectTab(TvTab.DASHBOARD) },
+                )
+                TvNavTab(
+                    label = "Ajustes",
+                    selected = activeTab == TvTab.SETTINGS,
+                    leadingIcon = { tint -> SlidersVectorIcon(tint = tint, size = 16.dp) },
+                    onClick = { onSelectTab(TvTab.SETTINGS) },
                 )
             }
         }
 
+        // Indicador de estado compacto à direita
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Endereço IP da TV para pareamento no app Xbox Oberon
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(OberTvColors.Surface)
-                    .border(1.dp, OberTvColors.Border, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.hdmiBackgroundMode && state.serviceRunning) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(OberTvColors.AccentTint)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
                     Text(
-                        text = "IP DA TV  ",
-                        color = OberTvColors.TextMuted,
+                        text = "Modo HDMI",
+                        color = OberTvColors.AccentSoft,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "${state.tvLanIp}:${state.wsPort}",
-                        color = OberTvColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
 
-            // Badge de status da conexão
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(OberTvColors.Surface)
-                    .border(1.dp, statusColor, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(statusTint)
+                    .border(1.dp, OberTvColors.HairlineSubtle, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
-                        .background(statusColor),
+                        .background(statusDot),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = statusLabel,
                     color = OberTvColors.TextPrimary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -236,298 +258,216 @@ private fun DashboardHeader(state: BridgeUiState) {
 }
 
 @Composable
-private fun HdmiControlCard(
+private fun DashboardStage(
     state: BridgeUiState,
+    actions: OberTvActions,
     primaryFocusRequester: FocusRequester,
-    onStartHdmi: () -> Unit,
-    onStop: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
-    TvSectionCard(
-        title = "Execução em Segundo Plano",
-        trailingBadge = if (state.hdmiBackgroundMode) "WAKE LOCK ATIVO" else "INATIVO",
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(26.dp),
     ) {
-        if (!state.serviceRunning) {
-            TvActionButton(
-                label = "Iniciar em segundo plano (Modo HDMI)",
-                subtitle = "Mantém leitura de controles e socket ativos ao alternar para o HDMI do Xbox",
-                primary = true,
-                leadingIcon = { tint -> HdmiVectorIcon(tint = tint, size = 24.dp) },
+        // Esquerda: Palco principal de pareamento/HDMI + Faixa limpa de telemetria
+        Column(
+            modifier = Modifier
+                .weight(1.18f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ConnectionHeroPanel(
+                state = state,
+                actions = actions,
+                primaryFocusRequester = primaryFocusRequester,
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(primaryFocusRequester),
-                onClick = onStartHdmi,
+                    .weight(1f),
             )
-        } else {
-            TvActionButton(
-                label = "Parar ponte (Modo HDMI ativo)",
-                subtitle = state.statusMessage,
-                destructive = true,
-                leadingIcon = { tint -> HdmiVectorIcon(tint = tint, size = 24.dp) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(primaryFocusRequester),
-                onClick = onStop,
+
+            TelemetryBar(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "No app Oberon do Xbox, informe o IP ${state.tvLanIp} (porta ${state.wsPort}) e conecte antes de trocar a entrada HDMI.",
-            color = OberTvColors.TextSecondary,
-            fontSize = 13.sp,
+        // Direita: Deck P1–P4 sem scroll, espaçamento uniforme
+        ControllersDeck(
+            slots = state.slots,
+            modifier = Modifier
+                .weight(0.82f)
+                .fillMaxHeight(),
         )
     }
 }
 
 @Composable
-private fun PairingAndNetworkCard(
+private fun ConnectionHeroPanel(
     state: BridgeUiState,
-    onXboxHostChanged: (String) -> Unit,
-    onDiscoverLan: () -> Unit,
-) {
-    val fieldInteraction = remember { MutableInteractionSource() }
-    val fieldFocused by fieldInteraction.collectIsFocusedAsState()
-
-    TvSectionCard(
-        title = "Rede e Descoberta LAN",
-        trailingBadge = state.connectedXboxIp?.let { "XBOX $it" } ?: "PORTA WS ${state.wsPort}",
-    ) {
-        Text(
-            text = "IP do Xbox (opcional para sonda UDP de ping/jitter)",
-            color = OberTvColors.TextSecondary,
-            fontSize = 13.sp,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(OberTvColors.Background)
-                    .border(
-                        width = if (fieldFocused) 2.dp else 1.dp,
-                        color = if (fieldFocused) OberTvColors.TextPrimary else OberTvColors.Border,
-                        shape = RoundedCornerShape(8.dp),
-                    )
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-            ) {
-                BasicTextField(
-                    value = state.xboxHostInput,
-                    onValueChange = onXboxHostChanged,
-                    singleLine = true,
-                    interactionSource = fieldInteraction,
-                    cursorBrush = SolidColor(OberTvColors.AccentFocused),
-                    textStyle = TextStyle(
-                        color = OberTvColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontFamily = FontFamily.Monospace,
-                    ),
-                    decorationBox = { inner ->
-                        if (state.xboxHostInput.isEmpty()) {
-                            Text(
-                                text = "Ex.: 192.168.1.40",
-                                color = OberTvColors.TextMuted,
-                                fontSize = 15.sp,
-                                fontFamily = FontFamily.Monospace,
-                            )
-                        }
-                        inner()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            TvActionButton(
-                label = "Buscar LAN",
-                leadingIcon = { tint -> NetworkVectorIcon(tint = tint, size = 18.dp) },
-                onClick = onDiscoverLan,
-            )
-        }
-
-        if (state.discoveredPeers.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "Detectados na rede: ${state.discoveredPeers.joinToString("  |  ")}",
-                color = OberTvColors.TextSecondary,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SystemReadinessCard(
-    state: BridgeUiState,
-    onRequestBatteryExemption: () -> Unit,
-    onScanUsb: () -> Unit,
-    onCalibrationChanged: (InputCalibrationConfig) -> Unit,
-) {
-    val batteryStatusText = if (state.batteryOptimizationExempt) {
-        "Otimização de bateria desativada (recomendado)"
-    } else {
-        "Otimização ativa — desative para não pausar no Modo HDMI"
-    }
-
-    TvSectionCard(
-        title = "Sistema, Energia e Calibração",
-        trailingBadge = if (state.batteryOptimizationExempt) "OK" else "AÇÃO RECOMENDADA",
-    ) {
-        TvActionButton(
-            label = if (state.batteryOptimizationExempt) {
-                "Economia de bateria já desativada"
-            } else {
-                "Desativar economia de bateria"
-            },
-            subtitle = batteryStatusText,
-            leadingIcon = { tint -> ShieldVectorIcon(tint = tint, size = 20.dp) },
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onRequestBatteryExemption,
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        TvActionButton(
-            label = "Verificar e autorizar controles USB / 2.4 GHz",
-            subtitle = "Reescaneia dispositivos USB Host HID conectados à TV",
-            leadingIcon = { tint -> GamepadVectorIcon(tint = tint, size = 20.dp) },
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onScanUsb,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Deadzone dos analógicos",
-            color = OberTvColors.TextSecondary,
-            fontSize = 13.sp,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            listOf(0.05f to "5%", 0.08f to "8%", 0.12f to "12%").forEach { (dz, text) ->
-                val selected = kotlin.math.abs(state.calibration.stickDeadzone - dz) < 0.005f
-                DeadzoneChip(
-                    label = text,
-                    selected = selected,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        onCalibrationChanged(state.calibration.copy(stickDeadzone = dz))
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeadzoneChip(
-    label: String,
-    selected: Boolean,
+    actions: OberTvActions,
+    primaryFocusRequester: FocusRequester,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(18.dp)
 
-    val bg = when {
-        focused -> OberTvColors.AccentFocused
-        selected -> OberTvColors.Accent
-        else -> OberTvColors.SurfaceElevated
+    val headline = when (state.connectionStatus) {
+        BridgeConnectionStatus.CONNECTED ->
+            "Conectado ao Xbox"
+
+        BridgeConnectionStatus.WAITING_FOR_XBOX ->
+            "Aguardando conexão do Xbox"
+
+        BridgeConnectionStatus.RECOVERING_NETWORK ->
+            "Reconectando à rede local"
+
+        BridgeConnectionStatus.ERROR ->
+            "Falha ao iniciar servidor"
+
+        BridgeConnectionStatus.STOPPED ->
+            "Pronto para o Modo HDMI"
     }
-    val borderColor = if (focused) OberTvColors.TextPrimary else OberTvColors.Border
+
+    val subcopy = when (state.connectionStatus) {
+        BridgeConnectionStatus.CONNECTED ->
+            "Sessão ativa com ${state.connectedXboxIp ?: "Xbox"}. Você já pode alternar a TV para a entrada HDMI."
+
+        BridgeConnectionStatus.WAITING_FOR_XBOX ->
+            "No app Oberon do Xbox, informe o IP abaixo e conecte antes de mudar para o HDMI."
+
+        BridgeConnectionStatus.RECOVERING_NETWORK ->
+            "Verificando Wi-Fi ou Ethernet. A reconexão acontece automaticamente."
+
+        BridgeConnectionStatus.ERROR ->
+            state.statusMessage
+
+        BridgeConnectionStatus.STOPPED ->
+            "Mantém controles USB, 2.4 GHz e o servidor Oberon ativos em segundo plano durante o jogo."
+    }
 
     Box(
         modifier = modifier
             .clip(shape)
-            .background(bg)
-            .border(BorderStroke(if (focused) 2.dp else 1.dp, borderColor), shape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .focusable(interactionSource = interaction)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+            .background(OberTvColors.Surface)
+            .border(1.dp, OberTvColors.Hairline, shape),
     ) {
-        Text(
-            text = label,
-            color = OberTvColors.TextPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
-private fun ControllerSlotsCard(slots: List<AssignedSlotInfo>) {
-    val connectedCount = slots.count { it.isConnected }
-    TvSectionCard(
-        title = "Controles Conectados (P1–P4)",
-        trailingBadge = "$connectedCount / 4 ATIVOS",
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            slots.forEach { slot ->
-                val desc = slot.descriptor
-                val shape = RoundedCornerShape(9.dp)
-                val border = if (slot.isConnected) OberTvColors.Accent else OberTvColors.Border
-                val bg = if (slot.isConnected) OberTvColors.SurfaceElevated else OberTvColors.Background
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(bg)
-                        .border(1.dp, border, shape)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (slot.isConnected) OberTvColors.Accent else OberTvColors.Surface),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = slot.label,
-                                color = OberTvColors.TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = desc?.displayName ?: "Slot disponível",
-                                color = if (slot.isConnected) OberTvColors.TextPrimary else OberTvColors.TextMuted,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                text = if (desc != null) {
-                                    transportLabel(desc.transport)
-                                } else {
-                                    "Conecte controle Bluetooth, 2.4 GHz ou USB"
-                                },
-                                color = OberTvColors.TextSecondary,
-                                fontSize = 12.sp,
-                            )
-                        }
+        // Faixa arquitetural sutil no topo (acento controlado #46638A)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(
+                    if (state.connectionStatus == BridgeConnectionStatus.CONNECTED) {
+                        OberTvColors.StatusConnected
+                    } else {
+                        OberTvColors.Accent
                     }
+                )
+        )
 
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 26.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // Bloco 1: Estado principal
+            Column {
+                Text(
+                    text = if (state.serviceRunning) "Ponte em execução" else "Servidor Oberon",
+                    color = OberTvColors.AccentSoft,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = headline,
+                    style = OberTvType.HeroTitle,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = subcopy,
+                    style = OberTvType.Body,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            // Bloco 2: IP da TV em escala legível do sofá
+            Column {
+                Text(
+                    text = "Endereço para parear no Xbox",
+                    style = OberTvType.Caption,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = state.tvLanIp,
+                        style = OberTvType.DisplayIp,
+                    )
                     Box(
                         modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(if (slot.isConnected) OberTvColors.StatusConnected else OberTvColors.StatusIdle),
+                            .padding(bottom = 5.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(OberTvColors.SurfaceElevated)
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = ":${state.wsPort}",
+                            color = OberTvColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            // Bloco 3: Ação principal + ação contextual secundária
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!state.serviceRunning) {
+                    TvPillButton(
+                        label = "Iniciar em segundo plano (Modo HDMI)",
+                        primary = true,
+                        leadingIcon = { tint -> HdmiVectorIcon(tint = tint, size = 20.dp) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(primaryFocusRequester),
+                        onClick = actions.onStartHdmiBackgroundMode,
+                    )
+                } else {
+                    TvPillButton(
+                        label = "Encerrar Modo HDMI",
+                        destructive = true,
+                        leadingIcon = { tint -> HdmiVectorIcon(tint = tint, size = 20.dp) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(primaryFocusRequester),
+                        onClick = actions.onStopBridge,
+                    )
+                }
+
+                if (!state.batteryOptimizationExempt) {
+                    TvPillButton(
+                        label = "Bateria",
+                        subtitle = "Desativar limite",
+                        leadingIcon = { tint -> ShieldVectorIcon(tint = tint, size = 18.dp) },
+                        onClick = actions.onRequestBatteryOptimizationExemption,
+                    )
+                } else {
+                    TvPillButton(
+                        label = "USB",
+                        subtitle = "Autorizar",
+                        leadingIcon = { tint -> UsbVectorIcon(tint = tint, size = 18.dp) },
+                        onClick = actions.onScanUsbControllers,
                     )
                 }
             }
@@ -536,76 +476,429 @@ private fun ControllerSlotsCard(slots: List<AssignedSlotInfo>) {
 }
 
 @Composable
-private fun MetricsCard(state: BridgeUiState) {
+private fun TelemetryBar(
+    state: BridgeUiState,
+    modifier: Modifier = Modifier,
+) {
     val m = state.metrics
-    TvSectionCard(
-        title = "Telemetria em Tempo Real",
-        trailingBadge = "LOW-LATENCY",
+    val shape = RoundedCornerShape(14.dp)
+
+    Row(
+        modifier = modifier
+            .height(74.dp)
+            .clip(shape)
+            .background(OberTvColors.Surface)
+            .border(1.dp, OberTvColors.Hairline, shape)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        TelemetryItem(
+            label = "Ping",
+            value = String.format(Locale.US, "%.1f ms", m.srttMs),
+            modifier = Modifier.weight(1f),
+        )
+        VerticalHairline()
+        TelemetryItem(
+            label = "Jitter",
+            value = String.format(Locale.US, "%.1f ms", m.jitterMs),
+            modifier = Modifier.weight(1f),
+        )
+        VerticalHairline()
+        TelemetryItem(
+            label = "Perda",
+            value = String.format(Locale.US, "%.1f%%", m.lossRatePct),
+            modifier = Modifier.weight(1f),
+        )
+        VerticalHairline()
+        TelemetryItem(
+            label = "Pacotes",
+            value = formatCompactCount(m.sentPackets),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun TelemetryItem(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = label,
+            style = OberTvType.Caption,
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = value,
+            style = OberTvType.MetricValue,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun VerticalHairline() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(30.dp)
+            .background(OberTvColors.Hairline),
+    )
+}
+
+@Composable
+private fun ControllersDeck(
+    slots: List<AssignedSlotInfo>,
+    modifier: Modifier = Modifier,
+) {
+    val connectedCount = slots.count { it.isConnected }
+
+    Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            MetricTile(
-                label = "PING (SRTT)",
-                value = String.format(Locale.US, "%.2f ms", m.srttMs),
-                modifier = Modifier.weight(1f),
+            Text(
+                text = "Controles",
+                style = OberTvType.SectionTitle,
             )
-            MetricTile(
-                label = "JITTER",
-                value = String.format(Locale.US, "%.2f ms", m.jitterMs),
-                modifier = Modifier.weight(1f),
+            Text(
+                text = "$connectedCount de 4 conectados",
+                color = if (connectedCount > 0) OberTvColors.AccentSoft else OberTvColors.TextMuted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MetricTile(
-                label = "PERDA / DROPS",
-                value = String.format(Locale.US, "%.2f%% (%d)", m.lossRatePct, m.droppedSnapshots),
-                modifier = Modifier.weight(1f),
-            )
-            MetricTile(
-                label = "ENVIADOS",
-                value = "${m.sentPackets}",
-                modifier = Modifier.weight(1f),
-            )
+            slots.forEach { slot ->
+                PlayerSlotTile(
+                    slot = slot,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun MetricTile(
-    label: String,
-    value: String,
+private fun PlayerSlotTile(
+    slot: AssignedSlotInfo,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(9.dp)
-    Column(
+    val desc = slot.descriptor
+    val active = slot.isConnected
+    val shape = RoundedCornerShape(14.dp)
+
+    Row(
         modifier = modifier
             .clip(shape)
-            .background(OberTvColors.Background)
-            .border(1.dp, OberTvColors.Border, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .background(if (active) OberTvColors.SurfaceElevated else OberTvColors.SurfaceMuted)
+            .border(
+                width = 1.dp,
+                color = if (active) OberTvColors.Accent.copy(alpha = 0.55f) else OberTvColors.HairlineSubtle,
+                shape = shape,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            color = OberTvColors.TextMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = value,
-            color = OberTvColors.TextPrimary,
-            fontSize = 18.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold,
+        // Badge P1..P4
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (active) OberTvColors.Accent else OberTvColors.Surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = slot.label,
+                color = if (active) OberTvColors.TextPrimary else OberTvColors.TextMuted,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = desc?.displayName ?: "Slot disponível",
+                color = if (active) OberTvColors.TextPrimary else OberTvColors.TextMuted,
+                fontSize = 15.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = if (desc != null) transportLabel(desc.transport) else "Aguardando USB, 2.4 GHz ou Bluetooth",
+                color = if (active) OberTvColors.TextSecondary else OberTvColors.TextMuted.copy(alpha = 0.7f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        GamepadVectorIcon(
+            tint = if (active) OberTvColors.StatusConnected else OberTvColors.TextMuted.copy(alpha = 0.35f),
+            size = 22.dp,
         )
     }
+}
+
+@Composable
+private fun SettingsStage(
+    state: BridgeUiState,
+    actions: OberTvActions,
+) {
+    val fieldInteraction = remember { MutableInteractionSource() }
+    val fieldFocused by fieldInteraction.collectIsFocusedAsState()
+
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        // Coluna 1: Energia + Hardware USB
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SettingsSurface(
+                title = "Persistência no Modo HDMI",
+                badge = if (state.batteryOptimizationExempt) "Configurado" else "Recomendado",
+                badgeColor = if (state.batteryOptimizationExempt) OberTvColors.StatusConnected else OberTvColors.StatusWarning,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = if (state.batteryOptimizationExempt) {
+                        "A otimização de bateria já está desativada para o OberTV. O serviço permanece ativo ao alternar o HDMI."
+                    } else {
+                        "Desative a economia de bateria para impedir que o sistema encerre a ponte de controles em segundo plano."
+                    },
+                    style = OberTvType.Body,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                TvPillButton(
+                    label = if (state.batteryOptimizationExempt) {
+                        "Revisar otimização de bateria"
+                    } else {
+                        "Desativar economia de bateria"
+                    },
+                    primary = !state.batteryOptimizationExempt,
+                    leadingIcon = { tint -> ShieldVectorIcon(tint = tint, size = 18.dp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = actions.onRequestBatteryOptimizationExemption,
+                )
+            }
+
+            SettingsSurface(
+                title = "Controles USB e Dongles 2.4 GHz",
+                badge = "USB Host HID",
+                badgeColor = OberTvColors.AccentSoft,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = "Autorize controles conectados na porta USB da TV para leitura direta em background mesmo após trocar para o HDMI.",
+                    style = OberTvType.Body,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                TvPillButton(
+                    label = "Verificar e autorizar controles USB",
+                    leadingIcon = { tint -> UsbVectorIcon(tint = tint, size = 18.dp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = actions.onScanUsbControllers,
+                )
+            }
+        }
+
+        // Coluna 2: Calibração + Rede LAN
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SettingsSurface(
+                title = "Calibração dos Analógicos",
+                badge = "Deadzone ${(state.calibration.stickDeadzone * 100).toInt()}%",
+                badgeColor = OberTvColors.AccentSoft,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Zona morta radial", style = OberTvType.Caption)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf(0.05f to "5%", 0.08f to "8%", 0.12f to "12%").forEach { (dz, label) ->
+                        TvChoiceChip(
+                            label = label,
+                            selected = abs(state.calibration.stickDeadzone - dz) < 0.005f,
+                            modifier = Modifier.weight(1f),
+                            onClick = { actions.onCalibrationChanged(state.calibration.copy(stickDeadzone = dz)) },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(text = "Curva de resposta", style = OberTvType.Caption)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf(1.0f to "Linear", 1.3f to "Suave", 1.6f to "Precisão").forEach { (exp, label) ->
+                        TvChoiceChip(
+                            label = label,
+                            selected = abs(state.calibration.responseExponent - exp) < 0.05f,
+                            modifier = Modifier.weight(1f),
+                            onClick = { actions.onCalibrationChanged(state.calibration.copy(responseExponent = exp)) },
+                        )
+                    }
+                }
+            }
+
+            SettingsSurface(
+                title = "Rede Local e Sonda UDP",
+                badge = "Porta ${state.udpPort}",
+                badgeColor = OberTvColors.TextSecondary,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = "IP opcional do Xbox para diagnóstico contínuo de ping e jitter:",
+                    style = OberTvType.Body,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OberTvColors.Canvas)
+                            .border(
+                                width = if (fieldFocused) 2.dp else 1.dp,
+                                color = if (fieldFocused) OberTvColors.FocusRing else OberTvColors.Hairline,
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        BasicTextField(
+                            value = state.xboxHostInput,
+                            onValueChange = actions.onXboxHostChanged,
+                            singleLine = true,
+                            interactionSource = fieldInteraction,
+                            cursorBrush = SolidColor(OberTvColors.AccentBright),
+                            textStyle = TextStyle(
+                                color = OberTvColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontFamily = FontFamily.Monospace,
+                            ),
+                            decorationBox = { inner ->
+                                if (state.xboxHostInput.isEmpty()) {
+                                    Text(
+                                        text = "Ex.: 192.168.1.40",
+                                        color = OberTvColors.TextMuted,
+                                        fontSize = 14.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                    )
+                                }
+                                inner()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    TvPillButton(
+                        label = "Buscar LAN",
+                        leadingIcon = { tint -> NetworkVectorIcon(tint = tint, size = 16.dp) },
+                        onClick = actions.onDiscoverLan,
+                    )
+                }
+
+                if (state.discoveredPeers.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = state.discoveredPeers.joinToString("  •  "),
+                        color = OberTvColors.AccentSoft,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSurface(
+    title: String,
+    badge: String,
+    badgeColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(OberTvColors.Surface)
+            .border(1.dp, OberTvColors.Hairline, shape)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = OberTvType.SectionTitle,
+                )
+                Text(
+                    text = badge,
+                    color = badgeColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            content()
+        }
+    }
+}
+
+fun formatCompactCount(count: Long): String = when {
+    count >= 1_000_000L -> String.format(Locale.US, "%.1fM", count / 1_000_000.0)
+    count >= 1_000L -> String.format(Locale.US, "%.1fk", count / 1_000.0)
+    else -> count.toString()
 }
 
 fun transportLabel(transport: ControllerTransport): String = when (transport) {

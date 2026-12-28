@@ -11,82 +11,137 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Paleta de alto contraste para Android TV (distância de sofá) com acento slate-blue #46638A.
- * Sem gradientes roxos/neon, sem excessos visuais.
+ * Sistema visual 10-foot (distância de sofá) para Android TV.
+ * Hierarquia por camadas tonais em grafite profundo + acento slate-blue controlado (#46638A).
+ * Sem bordas pesadas, sem gradientes neon/roxo, sem emojis.
  */
 object OberTvColors {
-    val Background = Color(0xFF0D1117)
-    val Surface = Color(0xFF151C24)
-    val SurfaceElevated = Color(0xFF1C2633)
-    val Border = Color(0xFF263344)
-    val BorderFocused = Color(0xFF6B8DB8)
+    // Camadas tonais (Canvas -> Superfície -> Elevado -> Interativo)
+    val Canvas = Color(0xFF090C10)
+    val CanvasAmbient = Color(0xFF101722)
+    val Surface = Color(0xFF12171F)
+    val SurfaceElevated = Color(0xFF1A222E)
+    val SurfaceInteractive = Color(0xFF212B3A)
+    val SurfaceMuted = Color(0xFF0E131A)
 
+    // Hairlines sutis (luminância em vez de bordas cinza pesadas)
+    val Hairline = Color(0x14FFFFFF) // 8% branco
+    val HairlineSubtle = Color(0x0AFFFFFF) // 4% branco
+    val FocusRing = Color(0xFFEAF1FA)
+
+    // Acento slate-blue controlado
     val Accent = Color(0xFF46638A)
-    val AccentFocused = Color(0xFF5A7CA8)
-    val AccentSubtle = Color(0xFF1D2B3D)
+    val AccentBright = Color(0xFF5C7EAA)
+    val AccentTint = Color(0x2946638A) // 16% slate-blue
+    val AccentSoft = Color(0xFF8FB0D8)
 
-    val TextPrimary = Color(0xFFEDF2F7)
-    val TextSecondary = Color(0xFF9AA8B8)
-    val TextMuted = Color(0xFF6E7D90)
+    // Tipografia de alto contraste
+    val TextPrimary = Color(0xFFF2F5F9)
+    val TextSecondary = Color(0xFF9AA7B8)
+    val TextMuted = Color(0xFF647387)
 
-    val StatusConnected = Color(0xFF3E8E6E)
-    val StatusWarning = Color(0xFFC48A3A)
-    val StatusError = Color(0xFFB84A4A)
-    val StatusIdle = Color(0xFF4E5B6B)
+    // Estados semânticos sóbrios
+    val StatusConnected = Color(0xFF3FA37A)
+    val StatusConnectedTint = Color(0x243FA37A)
+    val StatusWarning = Color(0xFFD19A45)
+    val StatusWarningTint = Color(0x24D19A45)
+    val StatusDanger = Color(0xFFC95555)
+    val StatusDangerSurface = Color(0xFF3A1E22)
+    val StatusDangerFocused = Color(0xFFB8454A)
+    val StatusIdle = Color(0xFF536071)
 }
 
-private val OberTvDarkScheme = darkColorScheme(
+private val OberTvColorScheme = darkColorScheme(
     primary = OberTvColors.Accent,
     onPrimary = OberTvColors.TextPrimary,
-    secondary = OberTvColors.AccentFocused,
-    background = OberTvColors.Background,
+    secondary = OberTvColors.AccentBright,
+    background = OberTvColors.Canvas,
     onBackground = OberTvColors.TextPrimary,
     surface = OberTvColors.Surface,
     onSurface = OberTvColors.TextPrimary,
     surfaceVariant = OberTvColors.SurfaceElevated,
     onSurfaceVariant = OberTvColors.TextSecondary,
-    outline = OberTvColors.Border,
-    error = OberTvColors.StatusError,
+    outline = OberTvColors.Hairline,
+    error = OberTvColors.StatusDanger,
 )
 
-private val OberTvTypography = Typography(
-    headlineMedium = TextStyle(
+object OberTvType {
+    val DisplayIp = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
+        color = OberTvColors.TextPrimary,
+    )
+
+    val HeroTitle = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.3).sp,
+        color = OberTvColors.TextPrimary,
+    )
+
+    val BrandTitle = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 24.sp,
         letterSpacing = (-0.2).sp,
         color = OberTvColors.TextPrimary,
-    ),
-    titleMedium = TextStyle(
+    )
+
+    val SectionTitle = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp,
         color = OberTvColors.TextPrimary,
-    ),
-    bodyMedium = TextStyle(
+    )
+
+    val Body = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 21.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         color = OberTvColors.TextSecondary,
-    ),
-    labelMedium = TextStyle(
+    )
+
+    val Caption = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.4.sp,
-        color = OberTvColors.TextSecondary,
-    ),
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp,
+        color = OberTvColors.TextMuted,
+    )
+
+    val MetricValue = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 18.sp,
+        lineHeight = 22.sp,
+        fontFeatureSettings = "tnum",
+        color = OberTvColors.TextPrimary,
+    )
+}
+
+private val OberTvMaterialTypography = Typography(
+    headlineMedium = OberTvType.HeroTitle,
+    titleMedium = OberTvType.SectionTitle,
+    bodyMedium = OberTvType.Body,
+    labelMedium = OberTvType.Caption,
 )
 
 @Composable
 fun OberTvTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = OberTvDarkScheme,
-        typography = OberTvTypography,
+        colorScheme = OberTvColorScheme,
+        typography = OberTvMaterialTypography,
         content = content,
     )
 }

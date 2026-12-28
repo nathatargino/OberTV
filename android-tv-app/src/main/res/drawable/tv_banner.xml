@@ -5,38 +5,47 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
 
+    <!-- Fundo obsidian profundo -->
     <path
-        android:fillColor="#0D1117"
+        android:fillColor="#090C10"
         android:pathData="M0,0h320v180h-320z" />
 
+    <!-- Superfície interna limpa -->
     <path
-        android:fillColor="#151C24"
-        android:pathData="M18,18h284v144h-284z" />
+        android:fillColor="#12171F"
+        android:pathData="M14,14h292v152h-292z" />
 
+    <!-- Filete superior slate-blue #46638A -->
     <path
         android:fillColor="#46638A"
-        android:pathData="M18,18h6v144h-6z" />
+        android:pathData="M14,14h292v4h-292z" />
 
-    <!-- Ícone geométrico de controle -->
+    <!-- Emblema central minimalista -->
+    <path
+        android:fillColor="#46638A"
+        android:pathData="M56,56h68c8,0 14,6 14,14v40c0,8 -6,14 -14,14h-68c-8,0 -14,-6 -14,-14v-40c0,-8 6,-14 14,-14z" />
+
     <path
         android:fillColor="#00000000"
-        android:pathData="M62,72h68c9,0 16,7 16,16v12c0,9 -7,16 -16,16h-68c-9,0 -16,-7 -16,-16v-12c0,-9 7,-16 16,-16z"
-        android:strokeWidth="5"
-        android:strokeColor="#EDF2F7" />
+        android:pathData="M68,76h44c6,0 10,5 8,15l-2,10c-1,5 -6,5 -9,1l-5,-6h-28l-5,6c-3,4 -8,4 -9,-1l-2,-10c-2,-10 2,-15 8,-15z"
+        android:strokeWidth="4"
+        android:strokeColor="#F2F5F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 
     <path
-        android:fillColor="#EDF2F7"
-        android:pathData="M68,90h18v6h-18zM74,84h6v18h-6z" />
+        android:fillColor="#F2F5F9"
+        android:pathData="M70,87h12v3h-12zM74.5,82.5h3v12h-3z" />
 
     <path
-        android:fillColor="#5A7CA8"
-        android:pathData="M116,88a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0zM126,97a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0z" />
+        android:fillColor="#F2F5F9"
+        android:pathData="M103,85a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0zM109,91a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
 
-    <!-- Marca horizontal minimalista -->
+    <!-- Barras tipográficas sóbrias representando OberTV -->
     <path
-        android:fillColor="#EDF2F7"
-        android:pathData="M170,82h92v8h-92z" />
+        android:fillColor="#F2F5F9"
+        android:pathData="M162,76h104v10h-104z" />
     <path
-        android:fillColor="#46638A"
-        android:pathData="M170,98h62v6h-62z" />
+        android:fillColor="#8FB0D8"
+        android:pathData="M162,96h64v6h-64z" />
 </vector>

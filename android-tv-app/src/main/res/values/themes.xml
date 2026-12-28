@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.OberTV" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D1117</item>
+        <item name="android:windowBackground">#090C10</item>
         <item name="android:colorPrimary">#46638A</item>
-        <item name="android:colorAccent">#5A7CA8</item>
-        <item name="android:statusBarColor">#0D1117</item>
-        <item name="android:navigationBarColor">#0D1117</item>
+        <item name="android:colorAccent">#5C7EAA</item>
+        <item name="android:statusBarColor">#090C10</item>
+        <item name="android:navigationBarColor">#090C10</item>
     </style>
 </resources>
